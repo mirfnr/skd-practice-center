@@ -1,15 +1,7 @@
 import type { OptKey, Question, QuestionRef } from '../types';
-import { PdfRegions, PdfSourceLinks } from './PdfRegion';
 import { RichText } from './RichText';
 
-export function isPdfDisplay(q: Question): boolean {
-  return q.display === 'pdf' && q.questionRegions.length > 0;
-}
-
 export function QuestionBody({ question }: { question: Question }) {
-  if (isPdfDisplay(question)) {
-    return <PdfRegions crops={question.questionRegions} label={`Soal nomor ${question.number}`} />;
-  }
   return (
     <div className="text-[15px] text-slate-800 sm:text-base">
       {question.text.trim() ? <RichText text={question.text} /> : <p className="text-sm text-slate-400">Teks soal tidak tersedia.</p>}
@@ -27,11 +19,10 @@ interface OptionProps {
 
 export function OptionList({ question, selected, onSelect, reveal }: OptionProps) {
   const isTkp = question.category === 'TKP';
-  const pdf = isPdfDisplay(question);
   const noText = question.options.every((o) => !o.text.trim());
 
   if (noText && onSelect && !reveal) {
-    // Options are inside the PDF strip: big A–E answer buttons.
+    // Figural: the options are drawn in the figure above, so only the A–E keys are needed.
     return (
       <div className="grid grid-cols-5 gap-2 sm:gap-3" role="radiogroup" aria-label="Pilih jawaban">
         {question.options.map((o) => {
@@ -81,7 +72,7 @@ export function OptionList({ question, selected, onSelect, reveal }: OptionProps
           <>
             <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm font-bold ${keyTone}`}>{o.key}</span>
             <span className="min-w-0 flex-1 pt-1">
-              {o.text.trim() ? <RichText text={o.text} /> : <span className="text-sm text-slate-400">Opsi {o.key}{pdf ? ' (lihat soal)' : ''}</span>}
+              {o.text.trim() ? <RichText text={o.text} /> : <span className="text-sm text-slate-400">Opsi {o.key} (lihat gambar)</span>}
             </span>
             {reveal && (
               <span className="flex shrink-0 flex-col items-end gap-1 pt-1 text-xs font-semibold">
@@ -107,7 +98,7 @@ export function OptionList({ question, selected, onSelect, reveal }: OptionProps
   );
 }
 
-/** Answer key summary line, useful when options are only in the PDF. */
+/** Answer key summary line, useful when options are only in a figure. */
 export function AnswerKey({ question }: { question: Question }) {
   if (question.category === 'TKP') {
     const entries = question.options.map((o) => [o.key, question.tkpScores?.[o.key]] as const).filter(([, v]) => typeof v === 'number');
@@ -133,15 +124,13 @@ export function AnswerKey({ question }: { question: Question }) {
 
 export function Explanation({ question }: { question: Question }) {
   const hasText = !!question.explanation.trim();
-  const showPages = question.explanationRegions.length > 0 && (question.display !== 'text' || !hasText);
-  const links = [...question.questionRegions, ...question.explanationRegions];
   return (
     <div className="space-y-3 rounded-xl border border-accent-300 bg-accent-50 p-4">
       <div className="text-sm font-bold text-navy-900">Pembahasan</div>
-      {hasText && <RichText text={question.explanation} className="text-sm text-slate-700" />}
-      {showPages && <PdfRegions crops={question.explanationRegions} label={`Pembahasan soal ${question.number}`} />}
-      {!hasText && !showPages && <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
-      <PdfSourceLinks crops={links} />
+      {hasText ? <RichText text={question.explanation} className="text-sm text-slate-700" /> : <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
+      <p className="text-xs text-slate-500">
+        Sumber: {question.pdfTitle} (JadiASN) · soal nomor {question.number}
+      </p>
     </div>
   );
 }

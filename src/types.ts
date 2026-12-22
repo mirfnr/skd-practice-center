@@ -2,8 +2,8 @@
 export type Category = 'TIU' | 'TWK' | 'TKP';
 export type OptKey = 'A' | 'B' | 'C' | 'D' | 'E';
 export type Difficulty = 'mudah' | 'sedang' | 'sulit';
-/** 'text': text + options; 'pdf': question shown as PDF strip(s); 'pdf-expl': text question, explanation from PDF pages. */
-export type Display = 'text' | 'pdf' | 'pdf-expl';
+/** All questions are shown as extracted text (see src/lib/richtext.ts for the markup). */
+export type Display = 'text';
 
 // ---- Raw files in public/data ----
 /** public/data/index.json */
@@ -39,22 +39,13 @@ export interface RawQuestion {
   correct_answer?: OptKey | null;
   tkp_scores?: Partial<Record<OptKey, number>> | null;
   explanation?: string | null;
-  question_regions?: { page: number; y0: number; y1: number }[] | null; // page 0-based, PDF points, top-left origin
-  explanation_pages?: number[] | null; // 0-based
-  page_width?: number | null;
+  question_images?: string[] | null;
+  /** Provenance only: where the question sits in the source PDF (page 0-based, PDF points). */
+  question_regions?: { page: number; y0: number; y1: number }[] | null;
   needs_review?: string[] | null;
 }
 
 // ---- Normalized model used by the app ----
-/** A crop of an original PDF page: full-width strip between y0 and y1 (PDF points, top-left origin). No y0/y1 = whole page. */
-export interface PdfCrop {
-  file: string; // served at /pdf/<file>
-  page: number; // 1-based
-  y0?: number;
-  y1?: number;
-  pageWidth?: number; // page width in points the coordinates refer to
-}
-
 /** Lightweight entry from index.json: enough for filters, counts, selection and lists. */
 export interface QuestionRef {
   id: string;
@@ -73,13 +64,11 @@ export interface Question extends QuestionRef {
   label?: string;
   pdfTitle: string;
   file: string;
-  text: string; // may contain newlines and GitHub-style pipe tables
+  text: string; // markup: paragraphs, pipe tables, figures, **bold**, ^{sup}, {{frac:a|b}}
   options: { key: OptKey; text: string }[];
   answer?: OptKey; // TIU/TWK
   tkpScores?: Partial<Record<OptKey, number>>; // TKP 1–5
   explanation: string;
-  questionRegions: PdfCrop[];
-  explanationRegions: PdfCrop[];
   reviewNotes: string[];
 }
 

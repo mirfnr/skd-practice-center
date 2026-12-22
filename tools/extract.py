@@ -10,10 +10,12 @@ bisa menampilkan soal persis seperti sumbernya (tabel, pecahan, gambar figural).
 """
 import json, os, re, sys, glob, collections
 import pymupdf
+import richify
 
 SRC = 'E:/cpns/sources/pdf'
 OUT = 'E:/cpns/sources/bank'
 REPORT = 'E:/cpns/sources/extract_report.json'
+IMG_URL = 'img'
 
 FOOTER_RE = re.compile(r'Download aplikasinya|Dapat PDF ini dari teman|PDF gratis lainnya ada di|Info CPNS, Grup WhatsApp')
 PAGE_NO_RE = re.compile(r'^(PDF\s*#\s*\d+)?\s*\d+\s*/\s*\d+$|^PDF\s*#\s*\d+$')
@@ -162,7 +164,26 @@ def clean_text(s):
 OPT_LINE_RE = re.compile(r'^([A-E])(?:[.)]\s*|\s+|$)(.*)$')
 INLINE_OPTS_RE = re.compile(r'^A\.?\s*(.+?)\s+B\.?\s*(.+?)\s+C\.?\s*(.+?)\s+D\.?\s*(.+?)\s+E\.?\s*(.+?)$')
 
+def snippet_of(t):
+    t = re.sub(r'!\[[^\]]*\]\([^)]*\)', '[gambar]', t)
+    t = re.sub(r'\{\{frac:([^|}]*)\|([^}]*)\}\}', r'(\1)/(\2)', t)
+    t = re.sub(r'\^\{([^}]*)\}', r'^\1', t).replace('**', '')
+    t = re.sub(r'(?m)^\|.*\|$', '', t)  # tabel tidak dimasukkan ke cuplikan
+    return re.sub(r'\s+', ' ', t).strip()[:160] or '[tabel]'
+
+
 def parse_options(text):
+    # opsi berhenti di jeda paragraf; teks sesudah opsi (mis. kalimat tanya di bawah daftar) kembali ke stem
+    paras = re.split(r'\n\s*\n', text)
+    for pi_, para in enumerate(paras):
+        st, op = _parse_options_block(para)
+        if op:
+            rest = [p_ for p_ in paras[pi_ + 1:] if p_.strip()]
+            stem_ = '\n\n'.join([p_ for p_ in paras[:pi_] if p_.strip()] + ([st] if st.strip() else []) + rest)
+            return stem_, op
+    return _parse_options_block(text)
+
+def _parse_options_block(text):
     lines = [l.strip() for l in text.split('\n') if l.strip()]
     # bentuk satu baris: "A 1.000 B 1.100 C ..."
     for i, l in enumerate(lines):
@@ -460,8 +481,38 @@ def extract_pdf(path):
             stem = re.sub(r'^\d{1,2}\s+(?=[A-Z])', '', stem.strip())
         else:
             flags.append('region soal tidak ditemukan')
+        # ---- versi teks terformat (tanpa render PDF)
+        fig = sub.startswith('Figural')
+        rparts = []; imgs = []
+        for ri, r in enumerate(regs):
+            pg = doc[r['page']]
+            m_, im_ = richify.region_markup(pg, (0, r['y0'], pg.rect.width, r['y1']), figures=fig,
+                                           img_dir=OUT + '/img', img_name=f'{qid}-s{ri}', img_url=IMG_URL)
+            rparts.append(m_); imgs += im_
+        rich = '\n\n'.join(rparts).strip()
+        rstem, ropts = parse_options(rich) if rich else ('', None)
+        if ropts:
+            ropts = {k_: re.sub(r'\s*(Jawabanmu|Aturannya|Kalimat jembatanmu)\b.*$', '', v_).strip() for k_, v_ in ropts.items()}
+        rstem = re.sub(r'^\s*(\*\*)?\d{1,2}[.)]?(\*\*)?\s+', '', rstem.strip())
+        rstem = re.sub(r'^[.·]\s*', '', rstem).strip()
+        # buang paragraf petunjuk pengerjaan PDF (bukan bagian soal)
+        rstem = '\n'.join(l_ for l_ in rstem.split('\n')
+                          if not re.match(r'\s*(Kerjakan (dulu semua|\d+ soal)|Urutan soal\b|Catatan: skor TKP|(\*\*)?[–-]\s*\d+(\*\*)?\s*(Level \d+\b.*)?$|Level \d+\s*·)', l_))
+        rstem = re.sub(r'(?m)^\s*(\*\*)?%d[.)]?(\*\*)?\s+(?=[A-Z])' % num, '', rstem.strip(), count=1).strip()
+        eparts = []
+        for si, sg in enumerate(expl_segs[num]):
+            pg = doc[sg['page']]
+            m_, im_ = richify.region_markup(pg, (0, sg['y0'], pg.rect.width, sg['y1']), figures=fig,
+                                           img_dir=OUT + '/img', img_name=f'{qid}-e{si}', img_url=IMG_URL)
+            eparts.append(m_); imgs += im_
+        rexpl = '\n\n'.join(eparts).strip()
+        rexpl = re.sub(r'^PEMBAHASAN SOAL\s+\d+\s*(·[^\n]*)?\n', '', rexpl)
+        rexpl = re.sub(r'(?m)^LANJUTAN SOAL\s+\d+\s*·\s*', '', rexpl)
+        if not ropts and not fig:
+            flags.append('opsi tidak terurai dari teks')
+        if not rstem or (len(re.sub(r'[^A-Za-z]', '', rstem)) < 5 and '{{frac:' not in rstem and '|' not in rstem):
+            flags.append('teks soal terlalu pendek')
         text_ok = bool(opts) and len(stem) >= 8
-        if not text_ok and regs and sub in TEXT_FRIENDLY: flags.append('teks opsi tidak terurai (ditampilkan dari PDF)')
         display = 'text' if (text_ok and sub in TEXT_FRIENDLY and sub != 'Kata Baku') else 'pdf'
         if not regs: display = 'pdf-expl'
 
@@ -469,9 +520,9 @@ def extract_pdf(path):
             'id': qid, 'category': cat, 'subtopic': sub, 'label': label,
             'source_pdf': n, 'source_file': fname, 'source_title': title,
             'source_question_number': num, 'difficulty': diff,
-            'display': display, 'question_text': stem if text_ok else qtext,
-            'options': opts, 'correct_answer': answer, 'tkp_scores': tkp,
-            'explanation': etext, 'question_regions': [
+            'display': 'text', 'question_text': rstem, 'question_images': imgs,
+            'options': ropts, 'correct_answer': answer, 'tkp_scores': tkp,
+            'explanation': rexpl, 'question_regions': [
                 {'page': r['page'], 'y0': round(r['y0'], 1), 'y1': round(r['y1'], 1)} for r in regs],
             'explanation_pages': epages,
             'explanation_regions': [{'page': sg['page'], 'y0': round(sg['y0'], 1), 'y1': round(sg['y1'], 1)} for sg in expl_segs[num]],
@@ -506,7 +557,7 @@ def main():
         for q in qs:
             index.append({k: q[k] for k in ('id', 'category', 'subtopic', 'source_pdf', 'source_question_number',
                                              'difficulty', 'display')} |
-                         {'snippet': re.sub(r'\s+', ' ', q['question_text'])[:160],
+                         {'snippet': snippet_of(q['question_text']),
                           'review': bool(q['needs_review'])})
         print(f"#{n:3d} {info['extracted']:3d}/{info['expected']} flagged={info['flagged']} {'; '.join(info['problems'])[:150]}")
     if not only:

@@ -13,8 +13,6 @@ export function fakeQuestion(id: string, category: Category, extra: Partial<Ques
     text: 'synthetic placeholder',
     options: (['A', 'B', 'C', 'D', 'E'] as const).map((key) => ({ key, text: `opt ${key}` })),
     explanation: '',
-    questionRegions: [],
-    explanationRegions: [],
     reviewNotes: [],
     ...extra,
   };

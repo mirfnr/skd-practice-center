@@ -86,12 +86,26 @@ body {
 }
 
 .rich-table {
-  @apply my-2 w-max min-w-full border-collapse text-sm;
+  @apply my-1 w-max border-collapse text-[15px] tabular-nums;
+}
+
+.rich-table td.rich-blank {
+  @apply bg-accent-100 font-bold text-navy-900;
+}
+
+.frac {
+  @apply mx-0.5 inline-flex flex-col items-center align-middle leading-tight tabular-nums;
+}
+.frac-num {
+  @apply border-b border-current px-1;
+}
+.frac-den {
+  @apply px-1;
 }
 
 .rich-table th,
 .rich-table td {
-  @apply border border-slate-300 px-3 py-1.5 align-top;
+  @apply border border-slate-300 px-3 py-1.5 align-middle;
 }
 
 .rich-table th {

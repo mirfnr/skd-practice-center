@@ -7,15 +7,14 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 /**
- * Dev-only, read-only fallback: when public/data or public/pdf do not exist yet,
- * serve them from directories given by SKD_DATA_DIR / SKD_PDF_DIR, e.g.
- *   SKD_DATA_DIR=E:/cpns/sources/bank SKD_PDF_DIR=E:/cpns/sources/pdf npm run dev
+ * Dev-only, read-only fallback: when public/data does not exist yet,
+ * serve it from the directory given by SKD_DATA_DIR, e.g.
+ *   SKD_DATA_DIR=E:/cpns/sources/bank npm run dev
  * Files in public/ always win.
  */
 function externalDataDirs(): Plugin {
   const mounts: [string, string | undefined][] = [
     ['/data/', process.env.SKD_DATA_DIR],
-    ['/pdf/', process.env.SKD_PDF_DIR],
   ]
   return {
     name: 'skd-external-data',
@@ -29,7 +28,7 @@ function externalDataDirs(): Plugin {
           const root = path.resolve(dir)
           const file = path.resolve(root, '.' + url.slice(prefix.length - 1))
           if (!file.startsWith(root) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return next()
-          res.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : file.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream')
+          res.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : file.endsWith('.png') ? 'image/png' : 'application/octet-stream')
           fs.createReadStream(file).pipe(res)
           return
         }

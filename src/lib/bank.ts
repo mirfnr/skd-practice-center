@@ -4,8 +4,9 @@
  *   public/data/pdf/<n>.json    – full question objects for PDF n (loaded lazily)
  * The app never writes or invents questions; it only normalizes field names.
  */
-import type { BankIndex, Category, Difficulty, Display, OptKey, PdfCrop, PdfSource, Question, QuestionRef, RawIndex, RawQuestion } from '../types';
+import type { BankIndex, Category, Difficulty, Display, OptKey, PdfSource, Question, QuestionRef, RawIndex, RawQuestion } from '../types';
 import { CATEGORIES, OPT_KEYS } from '../types';
+import { plainText } from './richtext';
 
 export type BankStatus = 'loading' | 'ready' | 'empty' | 'missing' | 'error';
 
@@ -25,7 +26,7 @@ export function assetUrl(path: string): string {
 }
 
 const DIFFS: Difficulty[] = ['mudah', 'sedang', 'sulit'];
-const DISPLAYS: Display[] = ['text', 'pdf', 'pdf-expl'];
+const DISPLAYS: Display[] = ['text'];
 
 function normDifficulty(d: unknown): Difficulty | undefined {
   const v = typeof d === 'string' ? d.trim().toLowerCase() : '';
@@ -84,22 +85,14 @@ export function normalizeIndex(raw: unknown): { index: BankIndex; invalid: numbe
 /** Normalize one raw per-PDF question into the app model. Returns null when unusable. */
 export function normalizeQuestion(q: RawQuestion, source?: PdfSource): Question | null {
   if (!q || typeof q.id !== 'string' || !isCategory(q.category)) return null;
-  const display = normDisplay(q.display);
   const file = q.source_file || source?.file || '';
-  const pageWidth = Number(q.page_width) || undefined;
-  const questionRegions: PdfCrop[] = (Array.isArray(q.question_regions) ? q.question_regions : [])
-    .filter((r) => r && Number.isFinite(Number(r.page)) && Number.isFinite(Number(r.y0)) && Number.isFinite(Number(r.y1)))
-    .map((r) => ({ file, page: Number(r.page) + 1, y0: Number(r.y0), y1: Number(r.y1), pageWidth }));
-  const explanationRegions: PdfCrop[] = (Array.isArray(q.explanation_pages) ? q.explanation_pages : [])
-    .filter((p) => Number.isFinite(Number(p)))
-    .map((p) => ({ file, page: Number(p) + 1 }));
 
   let options: Question['options'] = [];
   if (q.options && typeof q.options === 'object') {
     options = OPT_KEYS.filter((k) => typeof q.options![k] === 'string').map((k) => ({ key: k, text: q.options![k] as string }));
   }
   if (!options.length) {
-    // Options live inside the PDF strip: answer buttons only need the keys.
+    // Figural questions: the options are drawn in the figure, answer buttons only need the keys.
     const tkpKeys = q.tkp_scores ? OPT_KEYS.filter((k) => q.tkp_scores![k] !== undefined) : [];
     options = (tkpKeys.length ? tkpKeys : OPT_KEYS).map((key) => ({ key, text: '' }));
   }
@@ -115,8 +108,8 @@ export function normalizeQuestion(q: RawQuestion, source?: PdfSource): Question 
     pdf: Number(q.source_pdf),
     number: Number(q.source_question_number) || 0,
     difficulty: normDifficulty(q.difficulty),
-    display: display === 'pdf' && !questionRegions.length ? 'text' : display,
-    snippet: text.slice(0, 200),
+    display: 'text',
+    snippet: plainText(text).slice(0, 200),
     needsReview: reviewNotes.length > 0,
     label: q.label || undefined,
     pdfTitle: q.source_title || source?.title || `PDF ${q.source_pdf}`,
@@ -126,8 +119,6 @@ export function normalizeQuestion(q: RawQuestion, source?: PdfSource): Question 
     answer,
     tkpScores,
     explanation: typeof q.explanation === 'string' ? q.explanation : '',
-    questionRegions,
-    explanationRegions,
     reviewNotes,
   };
 }

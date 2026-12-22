@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRichText, plainText } from '../richtext';
+import { parseInline, parseRichText, plainText } from '../richtext';
 import { normalizeIndex, normalizeQuestion } from '../bank';
 import { LocalStorageRepository, MemoryStore } from '../storage';
 import { createSession, emptyAnswers, finalizeSession } from '../session';
@@ -23,36 +23,53 @@ describe('parseRichText', () => {
   });
 });
 
+describe('rich markup (synthetic strings)', () => {
+  it('parses fractions, superscripts and bold inline', () => {
+    expect(parseInline('a {{frac:7 × 2|3}} b^{2} **c**')).toEqual([
+      { type: 'text', text: 'a ' },
+      { type: 'frac', num: '7 × 2', den: '3' },
+      { type: 'text', text: ' b' },
+      { type: 'sup', text: '2' },
+      { type: 'text', text: ' ' },
+      { type: 'bold', children: [{ type: 'text', text: 'c' }] },
+    ]);
+  });
+  it('keeps fraction pipes inside table cells and reads figures', () => {
+    const blocks = parseRichText('| {{frac:1|2}} | x |\n| 3 | 4 |\nTanya?\n\n![gambar](img/a.png)');
+    expect(blocks[0]).toMatchObject({ type: 'table', header: null, rows: [['{{frac:1|2}}', 'x'], ['3', '4']] });
+    expect(blocks[1]).toEqual({ type: 'text', text: 'Tanya?' });
+    expect(blocks[2]).toEqual({ type: 'image', src: 'img/a.png', alt: 'gambar' });
+    expect(plainText('{{frac:6|3}} = **2** ![g](img/a.png)')).toBe('(6)/(3) = 2 ![g](img/a.png)');
+  });
+});
+
 describe('bank normalization (synthetic records)', () => {
   it('normalizes index entries and flags review', () => {
     const { index, invalid } = normalizeIndex({
       questions: [
-        { id: 'a', category: 'TIU', subtopic: 'X', source_pdf: 3, source_question_number: 2, difficulty: 'Sulit', display: 'pdf', snippet: 's', review: ['uncertain'] },
+        { id: 'a', category: 'TIU', subtopic: 'X', source_pdf: 3, source_question_number: 2, difficulty: 'Sulit', display: 'text', snippet: 's', review: ['uncertain'] },
         { id: 'b', category: 'TKP', subtopic: 'Y', source_pdf: 4, source_question_number: 1, difficulty: null, review: [] },
         { id: 'bad', category: 'XYZ', source_pdf: 1 },
       ],
       pdfs: [{ pdf: 4, file: 'f.pdf', title: 'T', count: 1 }],
     });
     expect(invalid).toBe(1);
-    expect(index.questions[0]).toMatchObject({ id: 'a', pdf: 3, number: 2, difficulty: 'sulit', display: 'pdf', needsReview: true });
+    expect(index.questions[0]).toMatchObject({ id: 'a', pdf: 3, number: 2, difficulty: 'sulit', display: 'text', needsReview: true });
     expect(index.questions[1]).toMatchObject({ needsReview: false, difficulty: undefined, display: 'text' });
     expect(index.pdfs[0]).toMatchObject({ pdf: 4, file: 'f.pdf', categories: [] });
   });
-  it('normalizes a full question: 0-based pages → 1-based, keys-only options for PDF display', () => {
+  it('normalizes a figural question: keys-only options, plain snippet', () => {
     const raw: RawQuestion = {
-      id: 'q', category: 'TKP', subtopic: 'Y', source_pdf: 4, source_file: 'f.pdf', source_question_number: 1, display: 'pdf',
-      question_text: 'messy', options: null, tkp_scores: { A: 1, B: 2, C: 3, D: 4, E: 5 },
-      question_regions: [{ page: 0, y0: 10, y1: 90 }], explanation_pages: [5], page_width: 595, needs_review: [],
+      id: 'q', category: 'TIU', subtopic: 'Y', source_pdf: 4, source_file: 'f.pdf', source_question_number: 1, display: 'text',
+      question_text: 'Lihat **gambar**\n\n![gambar](img/q-1.png)', options: null, correct_answer: 'C', needs_review: [],
     };
     const q = normalizeQuestion(raw)!;
-    expect(q.questionRegions).toEqual([{ file: 'f.pdf', page: 1, y0: 10, y1: 90, pageWidth: 595 }]);
-    expect(q.explanationRegions).toEqual([{ file: 'f.pdf', page: 6 }]);
     expect(q.options.map((o) => o.key)).toEqual(['A', 'B', 'C', 'D', 'E']);
     expect(q.options.every((o) => o.text === '')).toBe(true);
-    expect(q.display).toBe('pdf');
+    expect(q.snippet).toBe('Lihat gambar [gambar]');
   });
-  it('falls back to text display when a pdf question has no regions', () => {
-    const q = normalizeQuestion({ id: 'q', category: 'TIU', subtopic: 'X', source_pdf: 1, source_file: 'f.pdf', source_question_number: 1, display: 'pdf', options: { A: 'a', B: 'b' }, correct_answer: 'B' })!;
+  it('keeps text options and the answer key', () => {
+    const q = normalizeQuestion({ id: 'q', category: 'TIU', subtopic: 'X', source_pdf: 1, source_file: 'f.pdf', source_question_number: 1, display: 'text', options: { A: 'a', B: 'b' }, correct_answer: 'B' })!;
     expect(q.display).toBe('text');
     expect(q.answer).toBe('B');
     expect(q.options).toEqual([{ key: 'A', text: 'a' }, { key: 'B', text: 'b' }]);
