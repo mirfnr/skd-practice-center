@@ -41,6 +41,8 @@ function externalDataDirs(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages menyajikan situs di /<nama-repo>/; diisi lewat BASE_PATH saat build di CI
+  base: process.env.BASE_PATH || '/',
   plugins: [react(), tailwindcss(), externalDataDirs()],
   test: {
     environment: 'node',

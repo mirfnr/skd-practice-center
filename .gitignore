@@ -23,5 +23,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# PDF sumber (1,2 GB, junction ke sources/pdf) - tidak diunggah
-public/pdf

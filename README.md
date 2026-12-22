@@ -17,9 +17,14 @@ Seluruh soal, kunci jawaban, skor TKP, dan pembahasan berasal dari **Koleksi PDF
 Hak cipta konten soal tetap milik JadiASN. Repo ini hanya berisi hasil ekstraksi untuk latihan pribadi;
 tidak ada soal yang dibuat atau diubah oleh aplikasi.
 
-PDF asli **tidak** ikut diunggah (1,2 GB). Soal bertabel/pecahan/figural (±4.200 soal) dirender langsung
-dari PDF, jadi setelah clone unduh PDF dari tautan di katalog JadiASN ke folder `public/pdf/`
-(nama file sama seperti `source_file` di data). Tanpa PDF, soal berbasis teks tetap bisa dikerjakan.
+`public/pdf/` berisi PDF versi ramping (315 MB; aslinya 1,25 GB): gambar latar dekoratif dihapus dengan
+`tools/slim_pdfs.py`, isi soal (teks, tabel, gambar figural vektor) tetap utuh. Soal bertabel/pecahan/figural
+(±4.200 soal) dirender langsung dari PDF ini dengan pdf.js.
+
+## Deploy
+
+Situs: https://mirfnr.github.io/skd-practice-center/ — dibangun dan dideploy otomatis oleh
+`.github/workflows/deploy.yml` (GitHub Pages) setiap push ke `main`.
 
 Ekstraksi ulang (butuh Python + `pip install pymupdf`): sesuaikan `SRC`/`OUT` di `tools/extract.py`, lalu `python tools/extract.py`.
 
