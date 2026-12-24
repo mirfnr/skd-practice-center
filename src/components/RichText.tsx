@@ -39,18 +39,46 @@ export function bankImageUrl(src: string): string {
   return assetUrl(`data/${src.replace(/^\.?\/+/, '')}`);
 }
 
+/** "A …" / "B. …" answer choices and "1 …" solution steps quoted inside a text. */
+const MARKER_LINE = /^([A-E]\.?|[1-9])\s+(?=\S)/;
+const STEP_LINE = /^[1-9]\s+(?=[A-Z])/;
+
+/** One block per source line, so long lines can be justified and lists get a hanging indent. */
+function TextBlock({ text }: { text: string }) {
+  let lines = text.split('\n').filter((l) => l.trim());
+  // Bold that spans several lines must be parsed as a whole.
+  if (lines.some((l) => (l.split('**').length - 1) % 2 !== 0)) lines = [text];
+  return (
+    <div className="rich-text">
+      {lines.map((line, i) => {
+        const m = MARKER_LINE.exec(line);
+        const step = STEP_LINE.test(line);
+        if (!m || (/^\d/.test(m[1]) && !step))
+          return (
+            <p key={i}>
+              <InlineText text={line} />
+            </p>
+          );
+        return (
+          <div key={i} className={step ? 'rich-item rich-step' : 'rich-item'}>
+            <span className="rich-marker">{m[1]}</span>
+            <p>
+              <InlineText text={line.slice(m[0].length)} />
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function RichText({ text, className = '' }: { text: string | undefined | null; className?: string }) {
   const blocks = useMemo(() => parseRichText(text), [text]);
   if (!blocks.length) return null;
   return (
     <div className={`space-y-3 leading-relaxed ${className}`}>
       {blocks.map((b, i) => {
-        if (b.type === 'text')
-          return (
-            <p key={i} className="break-words">
-              <InlineText text={b.text} />
-            </p>
-          );
+        if (b.type === 'text') return <TextBlock key={i} text={b.text} />;
         if (b.type === 'image') return <QuestionImage key={i} src={bankImageUrl(b.src)} alt={b.alt} />;
         return (
           <div key={i} className="max-w-full overflow-x-auto">

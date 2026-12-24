@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal } from '../components/Modal';
 import { Link, useParams } from 'react-router';
 import { useAppData } from '../state/AppData';
 import { AnswerKey, Explanation, OptionList, QuestionBody, QuestionMeta } from '../components/QuestionView';
@@ -26,6 +27,21 @@ export default function Review() {
   const [full, setFull] = useState<Map<string, Question> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [currentNo, setCurrentNo] = useState(1);
+  const [gridOpen, setGridOpen] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+  // Previous / next within the active filter; refreshed on every render, used by the arrow keys.
+  const stepRef = useRef<(delta: number) => void>(() => {});
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'ArrowRight') stepRef.current(1);
+      else if (e.key === 'ArrowLeft') stepRef.current(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const ids = session?.question_ids;
   useEffect(() => {
@@ -82,10 +98,101 @@ export default function Review() {
   };
   const visible = items.filter((x) => filter === 'all' || (filter === 'marked' ? x.a?.is_marked : x.outcome === filter));
 
+  // The current question, or the first one in the filter when it is filtered out.
+  const index = Math.max(0, visible.findIndex((x) => x.no === currentNo));
+  const current = visible[index];
+
+  const show = (no: number) => {
+    setCurrentNo(no);
+    setGridOpen(false);
+    topRef.current?.scrollIntoView({ block: 'start' });
+  };
+  const step = (delta: number) => {
+    const target = visible[index + delta];
+    if (target && !gridOpen) show(target.no);
+  };
+  stepRef.current = step;
+
   const jump = (no: number) => {
-    const target = items[no - 1];
-    if (!visible.includes(target)) setFilter('all');
-    window.setTimeout(() => document.getElementById(`soal-${no}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+    if (!visible.some((x) => x.no === no)) setFilter('all');
+    show(no);
+  };
+
+  const numberGrid = (
+    <>
+      <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6 lg:grid-cols-5">
+        {items.map((x) => (
+          <button
+            key={x.qid}
+            onClick={() => jump(x.no)}
+            className={`relative h-10 rounded-lg text-sm font-bold text-white transition-opacity hover:opacity-80 ${x.no === current?.no ? 'ring-2 ring-navy-900 ring-offset-2' : ''}`}
+            style={{ background: STATUS_COLOR[x.outcome] }}
+            aria-label={`Soal ${x.no}: ${STATUS_LABEL[x.outcome]}`}
+            aria-current={x.no === current?.no ? 'true' : undefined}
+          >
+            {x.no}
+            {x.a?.is_marked && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-accent-400 ring-1 ring-white" />}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4 space-y-1 text-xs text-slate-600">
+        <div className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded" style={{ background: STATUS_COLOR.correct }} /> Benar / TKP optimal
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded" style={{ background: STATUS_COLOR.wrong }} /> Salah / TKP &lt; 5
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded" style={{ background: STATUS_COLOR.blank }} /> Tidak dijawab
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-accent-400" /> Ditandai ragu-ragu
+        </div>
+      </div>
+    </>
+  );
+
+  const renderQuestion = ({ qid, no, a, outcome }: (typeof items)[number]) => {
+    const q = full?.get(qid);
+    const isTkp = q?.category === 'TKP';
+    return (
+      <div key={qid} className="fade-in space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-navy-900">Soal Nomor {no}</h2>
+            {q && <QuestionMeta question={q} />}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {a?.is_marked && <span className="badge bg-accent-100 text-navy-900">Ragu-ragu</span>}
+            {isTkp ? (
+              <span className="badge text-white" style={{ background: a?.selected_answer ? '#0F2A4A' : STATUS_COLOR.blank }}>
+                {a?.selected_answer ? `Skor TKP ${a.score ?? 0}` : 'Tidak dijawab · 0'}
+              </span>
+            ) : (
+              <span className="badge text-white" style={{ background: STATUS_COLOR[outcome] }}>
+                {STATUS_LABEL[outcome]} · {a?.score ?? 0} poin
+              </span>
+            )}
+          </div>
+        </div>
+        {!q ? (
+          <p className="text-sm text-slate-500">Soal ini tidak lagi tersedia di bank soal (ID {qid}).</p>
+        ) : (
+          <>
+            <QuestionBody question={q} />
+            <OptionList question={q} selected={a?.selected_answer ?? null} reveal />
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-slate-50 px-4 py-3 text-sm">
+              <span>
+                <span className="text-slate-500">Jawaban Anda: </span>
+                <b className="text-navy-900">{a?.selected_answer ?? '—'}</b>
+              </span>
+              <AnswerKey question={q} />
+            </div>
+            <Explanation question={q} />
+          </>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -109,7 +216,7 @@ export default function Review() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
+      <div ref={topRef} className="grid scroll-mt-20 gap-4 lg:grid-cols-[1fr_280px]">
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
@@ -133,85 +240,37 @@ export default function Review() {
           ) : visible.length === 0 ? (
             <div className="card p-8 text-center text-sm text-slate-500">Tidak ada soal pada filter ini.</div>
           ) : (
-            visible.map(({ qid, no, a, outcome }) => {
-              const q = full.get(qid);
-              const isTkp = q?.category === 'TKP';
-              return (
-                <article key={qid} id={`soal-${no}`} className="card scroll-mt-24 space-y-4 p-4 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <h2 className="font-bold text-navy-900">Soal {no}</h2>
-                      {q && <QuestionMeta question={q} />}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {a?.is_marked && <span className="badge bg-accent-100 text-navy-900">Ragu-ragu</span>}
-                      {isTkp ? (
-                        <span className="badge text-white" style={{ background: a?.selected_answer ? '#0F2A4A' : STATUS_COLOR.blank }}>
-                          {a?.selected_answer ? `Skor TKP ${a.score ?? 0}` : 'Tidak dijawab · 0'}
-                        </span>
-                      ) : (
-                        <span className="badge text-white" style={{ background: STATUS_COLOR[outcome] }}>
-                          {STATUS_LABEL[outcome]} · {a?.score ?? 0} poin
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {!q ? (
-                    <p className="text-sm text-slate-500">Soal ini tidak lagi tersedia di bank soal (ID {qid}).</p>
-                  ) : (
-                    <>
-                      <QuestionBody question={q} />
-                      <OptionList question={q} selected={a?.selected_answer ?? null} reveal />
-                      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-slate-50 px-4 py-3 text-sm">
-                        <span>
-                          <span className="text-slate-500">Jawaban Anda: </span>
-                          <b className="text-navy-900">{a?.selected_answer ?? '—'}</b>
-                        </span>
-                        <AnswerKey question={q} />
-                      </div>
-                      <Explanation question={q} />
-                    </>
-                  )}
-                </article>
-              );
-            })
+            <article className="card p-4 sm:p-6">
+              {renderQuestion(current)}
+              <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <button className="btn-outline" onClick={() => step(-1)} disabled={index === 0}>
+                  <Icon name="left" className="h-4 w-4" /> <span className="hidden sm:inline">Sebelumnya</span>
+                </button>
+                <button className="btn-ghost lg:hidden" onClick={() => setGridOpen(true)}>
+                  <Icon name="grid" className="h-4 w-4" /> Daftar Soal
+                </button>
+                <span className="hidden text-sm text-slate-500 lg:inline">
+                  {index + 1} / {visible.length}
+                </span>
+                <button className="btn-primary" onClick={() => step(1)} disabled={index >= visible.length - 1}>
+                  <span className="hidden sm:inline">Berikutnya</span> <Icon name="right" className="h-4 w-4" />
+                </button>
+              </div>
+            </article>
           )}
         </div>
 
-        <aside className="order-first lg:order-none">
-          <div className="card p-4 lg:sticky lg:top-6">
-            <div className="mb-3 text-sm font-bold text-navy-900">Lompat ke soal</div>
-            <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10 lg:grid-cols-5">
-              {items.map((x) => (
-                <button
-                  key={x.qid}
-                  onClick={() => jump(x.no)}
-                  className="relative h-9 rounded-lg text-xs font-bold text-white transition-opacity hover:opacity-80"
-                  style={{ background: STATUS_COLOR[x.outcome] }}
-                  aria-label={`Soal ${x.no}: ${STATUS_LABEL[x.outcome]}`}
-                >
-                  {x.no}
-                  {x.a?.is_marked && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-accent-400 ring-1 ring-white" />}
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 space-y-1 text-xs text-slate-600">
-              <div className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded" style={{ background: STATUS_COLOR.correct }} /> Benar / TKP optimal
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded" style={{ background: STATUS_COLOR.wrong }} /> Salah / TKP &lt; 5
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded" style={{ background: STATUS_COLOR.blank }} /> Tidak dijawab
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-accent-400" /> Ditandai ragu-ragu
-              </div>
-            </div>
+        <aside className="hidden lg:block">
+          <div className="card sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto p-4">
+            <div className="mb-3 text-sm font-bold text-navy-900">Daftar Soal</div>
+            {numberGrid}
           </div>
         </aside>
       </div>
+
+      <Modal open={gridOpen} onClose={() => setGridOpen(false)} title="Daftar Soal">
+        {numberGrid}
+      </Modal>
     </div>
   );
 }

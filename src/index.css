@@ -85,6 +85,27 @@ body {
   @apply inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold;
 }
 
+/* Long question and explanation text: justified, hyphenated (lang="id"), with room between lines. */
+.rich-text {
+  @apply space-y-2 break-words;
+}
+.rich-text p {
+  text-align: justify;
+  hyphens: auto;
+}
+.rich-item {
+  @apply flex gap-2;
+}
+.rich-item > p {
+  @apply min-w-0 flex-1;
+}
+.rich-marker {
+  @apply w-5 shrink-0 font-semibold text-navy-900;
+}
+.rich-step {
+  @apply pt-3;
+}
+
 .rich-table {
   @apply my-1 w-max border-collapse text-[15px] tabular-nums;
 }

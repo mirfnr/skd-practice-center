@@ -127,7 +127,7 @@ export function Explanation({ question }: { question: Question }) {
   return (
     <div className="space-y-3 rounded-xl border border-accent-300 bg-accent-50 p-4">
       <div className="text-sm font-bold text-navy-900">Pembahasan</div>
-      {hasText ? <RichText text={question.explanation} className="text-sm text-slate-700" /> : <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
+      {hasText ? <RichText text={question.explanation} className="text-[15px] text-slate-700" /> : <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
       <p className="text-xs text-slate-500">
         Sumber: {question.pdfTitle} (JadiASN) · soal nomor {question.number}
       </p>
