@@ -5,20 +5,13 @@ import { useAppData } from '../state/AppData';
 import { EmptyBank } from '../components/Layout';
 import { ConfirmModal } from '../components/Modal';
 import { Icon, PageHeader, Spinner } from '../components/ui';
-import type { Category, Distribution, ExamCategory, ExamConfig, SourceMode } from '../types';
+import type { Category, Distribution, ExamCategory, ExamConfig } from '../types';
 import { CATEGORIES } from '../types';
 import { countByCategory, filterPool, plannedCounts } from '../lib/selection';
 import { CATEGORY_COLOR, CATEGORY_LABEL, CATEGORY_NAME } from '../lib/stats';
 
 const COUNT_PRESETS = [5, 10, 15, 20, 30, 50];
 const DURATION_PRESETS = [5, 10, 15, 30, 45, 60, 90];
-const SOURCE_MODES: { value: SourceMode; label: string; hint: string }[] = [
-  { value: 'all', label: 'Semua paket', hint: 'Acak dari seluruh soal sesuai filter' },
-  { value: 'pdf', label: 'Pilih PDF tertentu', hint: 'Hanya dari paket PDF yang dipilih' },
-  { value: 'random-subtopic', label: 'Acak per subtopik', hint: 'Soal dibagi merata ke setiap subtopik' },
-  { value: 'unseen', label: 'Belum pernah dikerjakan', hint: 'Soal yang belum pernah Anda jawab' },
-  { value: 'wrong', label: 'Pernah salah', hint: 'Soal yang pernah dijawab salah / tidak optimal' },
-];
 
 function parseCategory(v: string | null): ExamCategory {
   return v === 'TIU' || v === 'TWK' || v === 'TKP' || v === 'MIXED' ? v : 'TIU';
@@ -49,7 +42,7 @@ export default function Configure() {
 }
 
 function ConfigureForm() {
-  const { ready, bank, questions, pdfSources, history, settings, activeSession, startSession } = useAppData();
+  const { ready, bank, questions, history, settings, activeSession, startSession } = useAppData();
   const [params] = useSearchParams();
   const navigate = useNavigate();
 
@@ -59,8 +52,6 @@ function ConfigureForm() {
   const [customCount, setCustomCount] = useState(false);
   const [duration, setDuration] = useState(30);
   const [customDuration, setCustomDuration] = useState(false);
-  const [sourceMode, setSourceMode] = useState<SourceMode>(() => (params.getAll('pdf').length ? 'pdf' : 'all'));
-  const [pdfs, setPdfs] = useState<number[]>(() => params.getAll('pdf').map(Number).filter(Number.isFinite));
   const [distribution, setDistribution] = useState<Distribution>('proportional');
   const [manualCounts, setManualCounts] = useState<Record<Category, number>>({ TWK: 10, TIU: 10, TKP: 10 });
   const [shuffleOrder, setShuffleOrder] = useState(settings.shuffleQuestions);
@@ -84,26 +75,15 @@ function ConfigureForm() {
     return [...m.values()].sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.subtopic.localeCompare(b.subtopic, 'id'));
   }, [base]);
 
-  const pdfOptions = useMemo(() => {
-    const m = new Map<number, { pdf: number; title: string; n: number }>();
-    for (const q of base) {
-      const e = m.get(q.pdf) ?? { pdf: q.pdf, title: pdfSources.get(q.pdf)?.title ?? `PDF ${q.pdf}`, n: 0 };
-      e.n++;
-      m.set(q.pdf, e);
-    }
-    return [...m.values()].sort((a, b) => a.pdf - b.pdf);
-  }, [base, pdfSources]);
-
   const validSubtopics = subtopics.filter((s) => subtopicOptions.some((o) => o.subtopic === s));
-  const validPdfs = pdfs.filter((p) => pdfOptions.some((o) => o.pdf === p));
 
   const config: ExamConfig = {
     category,
     subtopics: validSubtopics,
     count,
     durationMin: duration,
-    sourceMode,
-    pdfs: validPdfs,
+    sourceMode: 'all',
+    pdfs: [],
     difficulties: [],
     distribution,
     manualCounts,
@@ -111,7 +91,7 @@ function ConfigureForm() {
     includeNeedsReview,
   };
 
-  const filterKey = [category, validSubtopics.join('|'), sourceMode, validPdfs.join(','), includeNeedsReview].join('#');
+  const filterKey = [category, validSubtopics.join('|'), includeNeedsReview].join('#');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pool = useMemo(() => filterPool(questions, config, history), [questions, history, filterKey]);
   const available = pool.length;
@@ -121,7 +101,7 @@ function ConfigureForm() {
   const requested = category === 'MIXED' && distribution === 'manual' ? CATEGORIES.reduce((s, c) => s + manualCounts[c], 0) : count;
 
   const validDuration = Number.isFinite(duration) && duration >= 1 && duration <= 600;
-  const canStart = plannedTotal > 0 && validDuration && !(sourceMode === 'pdf' && validPdfs.length === 0);
+  const canStart = plannedTotal > 0 && validDuration;
 
   async function doStart() {
     setStarting(true);
@@ -211,7 +191,6 @@ function ConfigureForm() {
                     onClick={() => {
                       setCategory(c);
                       setSubtopics([]);
-                      setPdfs([]);
                     }}
                     className={`rounded-xl border-2 p-3 text-left transition-colors ${on ? 'border-navy-800 bg-navy-800 text-white' : 'border-slate-200 bg-white hover:border-navy-300'}`}
                   >
@@ -252,48 +231,6 @@ function ConfigureForm() {
                     <span className="opacity-60">{o.n}</span>
                   </button>
                 ))}
-              </div>
-            )}
-          </Section>
-
-          <Section title="Sumber Soal">
-            <div className="grid gap-2 sm:grid-cols-2">
-              {SOURCE_MODES.map((m) => (
-                <label key={m.value} className={`flex cursor-pointer gap-3 rounded-xl border-2 p-3 transition-colors ${sourceMode === m.value ? 'border-navy-800 bg-navy-50' : 'border-slate-200 hover:border-navy-300'}`}>
-                  <input type="radio" name="source" className="mt-1 accent-navy-800" checked={sourceMode === m.value} onChange={() => setSourceMode(m.value)} />
-                  <span>
-                    <span className="block text-sm font-semibold text-navy-900">{m.label}</span>
-                    <span className="block text-xs text-slate-500">{m.hint}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            {sourceMode === 'pdf' && (
-              <div className="mt-4">
-                <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="font-semibold text-navy-800">Pilih paket PDF ({validPdfs.length} dipilih)</span>
-                  <span className="flex gap-2 text-xs">
-                    <button className="font-semibold text-navy-600 hover:underline" onClick={() => setPdfs(pdfOptions.map((p) => p.pdf))}>
-                      Semua
-                    </button>
-                    <button className="font-semibold text-navy-600 hover:underline" onClick={() => setPdfs([])}>
-                      Kosongkan
-                    </button>
-                  </span>
-                </div>
-                <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
-                  {pdfOptions.map((p) => (
-                    <label key={p.pdf} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
-                      <input type="checkbox" className="accent-navy-800" checked={validPdfs.includes(p.pdf)} onChange={() => setPdfs((s) => toggle(s, p.pdf))} />
-                      <span className="w-16 shrink-0 font-semibold text-navy-800">PDF {p.pdf}</span>
-                      <span className="min-w-0 flex-1 truncate text-slate-600" title={p.title}>
-                        {p.title}
-                      </span>
-                      <span className="text-xs text-slate-400">{p.n}</span>
-                    </label>
-                  ))}
-                </div>
-                {validPdfs.length === 0 && <p className="mt-2 text-xs font-medium text-red-600">Pilih minimal satu PDF.</p>}
               </div>
             )}
           </Section>
