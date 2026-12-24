@@ -146,7 +146,6 @@ export function QuestionMeta({ question, notes }: { question: QuestionRef; notes
         <span>
           PDF {question.pdf} · No. {question.number}
         </span>
-        {question.difficulty && <span className="badge bg-navy-50 capitalize text-navy-700">{question.difficulty}</span>}
         {question.needsReview && <span className="badge bg-amber-100 text-amber-800">Perlu ditinjau</span>}
       </div>
       {notes && notes.length > 0 && <p className="text-xs text-amber-700">Catatan ekstraksi: {notes.join('; ')}</p>}

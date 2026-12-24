@@ -254,7 +254,6 @@ export default function BankSoal() {
                         <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                           <b className="text-navy-800">{q.category}</b> · {q.subtopic} · PDF {q.pdf} No. {q.number}
                           {q.needsReview && <span className="badge bg-amber-100 text-amber-800">Perlu ditinjau</span>}
-                          {q.difficulty && <span className="badge bg-navy-50 capitalize text-navy-700">{q.difficulty}</span>}
                         </span>
                         <span className="mt-1 line-clamp-2 block text-sm text-slate-700">{q.snippet || <i className="text-slate-400">(soal dalam bentuk gambar PDF)</i>}</span>
                       </span>
