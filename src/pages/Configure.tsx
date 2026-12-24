@@ -10,8 +10,8 @@ import { CATEGORIES } from '../types';
 import { countByCategory, filterPool, plannedCounts } from '../lib/selection';
 import { CATEGORY_COLOR, CATEGORY_LABEL, CATEGORY_NAME } from '../lib/stats';
 
-const COUNT_PRESETS = [10, 15, 20, 30, 50];
-const DURATION_PRESETS = [10, 15, 30, 45, 60, 90];
+const COUNT_PRESETS = [5, 10, 15, 20, 30, 50];
+const DURATION_PRESETS = [5, 10, 15, 30, 45, 60, 90];
 const SOURCE_MODES: { value: SourceMode; label: string; hint: string }[] = [
   { value: 'all', label: 'Semua paket', hint: 'Acak dari seluruh soal sesuai filter' },
   { value: 'pdf', label: 'Pilih PDF tertentu', hint: 'Hanya dari paket PDF yang dipilih' },
@@ -352,7 +352,7 @@ function ConfigureForm() {
                       {n}
                     </button>
                   ))}
-                  <button type="button" className={`${customCount ? 'chip-on' : 'chip-off'} justify-center`} onClick={() => setCustomCount(true)}>
+                  <button type="button" className={`${customCount ? 'chip-on' : 'chip-off'} col-span-full justify-center`} onClick={() => setCustomCount(true)}>
                     Lainnya
                   </button>
                 </div>
@@ -388,7 +388,7 @@ function ConfigureForm() {
           </Section>
 
           <Section title="Durasi">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-4 gap-2">
               {DURATION_PRESETS.map((n) => (
                 <button
                   key={n}
