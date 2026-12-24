@@ -9,6 +9,7 @@ import { CATEGORIES, OPT_KEYS } from '../types';
 import { normalizeExplanation } from './explanation';
 import { normalizeFacts } from './facts';
 import { plainText } from './richtext';
+import { normalizeSequenceTable } from './sequenceTable';
 
 export type BankStatus = 'loading' | 'ready' | 'empty' | 'missing' | 'error';
 
@@ -111,16 +112,16 @@ export function normalizeQuestion(q: RawQuestion, source?: PdfSource): Question 
     number: Number(q.source_question_number) || 0,
     difficulty: normDifficulty(q.difficulty),
     display: 'text',
-    snippet: plainText(text).slice(0, 200),
+    snippet: plainText(normalizeSequenceTable(text)).slice(0, 200),
     needsReview: reviewNotes.length > 0,
     label: q.label || undefined,
     pdfTitle: q.source_title || source?.title || `PDF ${q.source_pdf}`,
     file,
-    text,
+    text: normalizeSequenceTable(text),
     options,
     answer,
     tkpScores,
-    explanation: typeof q.explanation === 'string' ? normalizeExplanation(q.explanation, text, q.options ?? {}) : '',
+    explanation: typeof q.explanation === 'string' ? normalizeSequenceTable(normalizeExplanation(q.explanation, text, q.options ?? {})) : '',
     reviewNotes,
   };
 }

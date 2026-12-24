@@ -167,6 +167,10 @@ button.option-plain:hover {
   @apply my-1 w-max border-collapse tabular-nums;
 }
 
+.rich-table-equal {
+  @apply w-56 table-fixed;
+}
+
 .rich-table td.rich-blank {
   @apply bg-accent-100 font-bold text-navy-900;
 }

@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { parseInline, parseRichText, type Inline } from '../lib/richtext';
 import { assetUrl } from '../lib/bank';
 import { scoreTone } from '../lib/scoreTone';
+import { SEQUENCE_HEADER } from '../lib/sequenceTable';
 
 function renderInline(nodes: Inline[]): ReactNode[] {
   return nodes.map((n, i) => {
@@ -142,7 +143,7 @@ export function RichText({ text, className = '' }: { text: string | undefined | 
         if (b.type === 'image') return <QuestionImage key={i} src={bankImageUrl(b.src)} alt={b.alt} />;
         return (
           <div key={i} className="max-w-full overflow-x-auto">
-            <table className="rich-table">
+            <table className={b.header?.[0] === SEQUENCE_HEADER ? 'rich-table rich-table-equal' : 'rich-table'}>
               {b.header && (
                 <thead>
                   <tr>
