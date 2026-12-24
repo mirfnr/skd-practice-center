@@ -30,6 +30,8 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
       # SPA fallback: rute seperti /ujian/... tetap memuat aplikasi
       - run: cp dist/index.html dist/404.html
+      # Halaman utama diberi file sendiri (status 200) agar preview link muncul saat dibagikan
+      - run: for r in latihan riwayat statistik pengaturan; do mkdir -p "dist/$r" && cp dist/index.html "dist/$r/index.html"; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
