@@ -163,6 +163,32 @@ button.option-plain:hover {
   @apply pt-3;
 }
 
+/* Explanation laid out like the source PDF: step cards, option rows, trap warning, answer. */
+.explain-step {
+  @apply flex gap-3 border-b border-slate-200 py-3;
+}
+.explain-number {
+  @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm font-bold text-white;
+}
+.explain-step .rich-text p {
+  text-align: left;
+}
+.explain-rows {
+  @apply divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50;
+}
+.explain-row {
+  @apply flex items-start gap-3 px-3 py-2;
+}
+.explain-key {
+  @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-400 text-xs font-bold text-navy-900;
+}
+.explain-trap {
+  @apply mt-3 rounded-xl border-l-4 border-accent-400 bg-accent-50 px-4 py-3;
+}
+.explain-answer {
+  @apply mt-3 rounded-xl bg-accent-400 px-4 py-3 text-center text-base font-extrabold text-navy-900;
+}
+
 .rich-table {
   @apply my-1 w-max border-collapse tabular-nums;
 }

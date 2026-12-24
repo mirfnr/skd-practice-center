@@ -1,5 +1,6 @@
 import type { OptKey, Question, QuestionRef } from '../types';
 import { scoreTone } from '../lib/scoreTone';
+import { ExplanationBody } from './ExplanationBody';
 import { RichText } from './RichText';
 
 export function QuestionBody({ question }: { question: Question }) {
@@ -130,7 +131,7 @@ export function Explanation({ question }: { question: Question }) {
   return (
     <div className="space-y-3 border-t border-slate-200 pt-4">
       <div className="text-sm font-bold text-navy-900">Pembahasan</div>
-      {hasText ? <RichText text={question.explanation} className="explanation-text" /> : <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
+      {hasText ? <ExplanationBody text={question.explanation} /> : <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
       <p className="text-xs text-slate-500">
         Sumber: {question.pdfTitle} (JadiASN) · soal nomor {question.number}
       </p>

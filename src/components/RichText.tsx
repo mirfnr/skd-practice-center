@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { parseInline, parseRichText, type Inline } from '../lib/richtext';
+import { parseInline, parseRichText, type Block, type Inline } from '../lib/richtext';
 import { assetUrl } from '../lib/bank';
 import { scoreTone } from '../lib/scoreTone';
 import { SEQUENCE_HEADER } from '../lib/sequenceTable';
@@ -76,7 +76,7 @@ function TextBlock({ text }: { text: string }) {
 
 const GOOD_TAG = /^(JAWABAN|BENAR|KUNCI|COCOK|LOLOS|SAMA|TERBESAR|TERKECIL)$/;
 
-function tagTone(tag: string): string {
+export function tagTone(tag: string): string {
   const score = /^SKOR (\d)$/.exec(tag);
   if (score) return scoreTone(Number(score[1]));
   return GOOD_TAG.test(tag) ? scoreTone(5) : scoreTone(null);
@@ -113,6 +113,14 @@ export function RichText({ text, className = '' }: { text: string | undefined | 
   if (!blocks.length) return null;
   return (
     <div className={`space-y-3 ${className}`}>
+      <RichBlocks blocks={blocks} />
+    </div>
+  );
+}
+
+export function RichBlocks({ blocks }: { blocks: Block[] }) {
+  return (
+    <>
       {blocks.map((b, i) => {
         if (b.type === 'text') return <TextBlock key={i} text={b.text} />;
         if (b.type === 'choices') return <ChoiceList key={i} items={b.items} />;
@@ -170,7 +178,7 @@ export function RichText({ text, className = '' }: { text: string | undefined | 
           </div>
         );
       })}
-    </div>
+    </>
   );
 }
 
