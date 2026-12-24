@@ -134,6 +134,12 @@ button.option-plain:hover {
   .rich-text p {
     hyphens: auto;
   }
+  /* Choices are short lines in a narrow column: justifying them stretches the word spacing badly. */
+  .option .rich-text p,
+  .rich-text .rich-item > p {
+    text-align: left;
+    hyphens: manual;
+  }
 }
 .rich-item {
   @apply flex gap-2;
