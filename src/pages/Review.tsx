@@ -181,7 +181,7 @@ export default function Review() {
           <>
             <QuestionBody question={q} />
             <OptionList question={q} selected={a?.selected_answer ?? null} reveal />
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-slate-50 px-4 py-3 text-sm">
+            <div className={`flex gap-x-6 gap-y-3 rounded-xl bg-slate-50 px-4 py-3 text-sm ${q.category === 'TKP' ? 'flex-col' : 'flex-wrap items-center'}`}>
               <span>
                 <span className="text-slate-500">Jawaban Anda: </span>
                 <b className="text-navy-900">{a?.selected_answer ?? '—'}</b>

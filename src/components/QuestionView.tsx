@@ -1,4 +1,5 @@
 import type { OptKey, Question, QuestionRef } from '../types';
+import { scoreTone } from '../lib/scoreTone';
 import { RichText } from './RichText';
 
 export function QuestionBody({ question }: { question: Question }) {
@@ -69,7 +70,7 @@ export function OptionList({ question, selected, onSelect, reveal }: OptionProps
             </span>
             {reveal && (
               <span className="flex shrink-0 flex-col items-end gap-1">
-                {isTkp && typeof tkp === 'number' && <span className="badge bg-navy-800 text-white">Skor {tkp}</span>}
+                {isTkp && typeof tkp === 'number' && <span className={`badge ${scoreTone(tkp)}`}>Skor {tkp}</span>}
                 {isAnswer && <span className="badge bg-white text-green-800">Kunci</span>}
                 {chosen && <span className="badge bg-navy-100 text-navy-800">Jawaban Anda</span>}
               </span>
@@ -97,13 +98,22 @@ export function AnswerKey({ question }: { question: Question }) {
     const entries = question.options.map((o) => [o.key, question.tkpScores?.[o.key]] as const).filter(([, v]) => typeof v === 'number');
     if (!entries.length) return <p className="text-sm text-slate-500">Skor TKP tidak tersedia pada sumber.</p>;
     return (
-      <div className="flex flex-wrap gap-2 text-sm">
-        <span className="font-semibold text-navy-900">Skor per opsi:</span>
-        {entries.map(([k, v]) => (
-          <span key={k} className={`badge ${v === 5 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {k} = {v}
-          </span>
-        ))}
+      <div className="text-sm">
+        <div className="mb-1.5 font-semibold text-navy-900">Skor per opsi</div>
+        <table className="border-collapse bg-white text-center font-semibold tabular-nums" aria-label="Skor per opsi, dari yang tertinggi">
+          <tbody>
+            {[...entries]
+              .sort(([, a], [, b]) => (b ?? 0) - (a ?? 0))
+              .map(([k, v]) => (
+                <tr key={k}>
+                  <th scope="row" className={`w-14 border border-slate-300 py-1 ${scoreTone(v)}`}>
+                    {v}
+                  </th>
+                  <td className="w-14 border border-slate-300 py-1 text-navy-900">{k}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
       </div>
     );
   }

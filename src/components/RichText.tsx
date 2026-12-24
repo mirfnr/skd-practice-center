@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { parseInline, parseRichText, type Inline } from '../lib/richtext';
 import { assetUrl } from '../lib/bank';
+import { scoreTone } from '../lib/scoreTone';
 
 function renderInline(nodes: Inline[]): ReactNode[] {
   return nodes.map((n, i) => {
@@ -72,7 +73,13 @@ function TextBlock({ text }: { text: string }) {
   );
 }
 
-const GOOD_TAG = /^(JAWABAN|BENAR|KUNCI|COCOK|LOLOS|SAMA|TERBESAR|TERKECIL|SKOR 5)$/;
+const GOOD_TAG = /^(JAWABAN|BENAR|KUNCI|COCOK|LOLOS|SAMA|TERBESAR|TERKECIL)$/;
+
+function tagTone(tag: string): string {
+  const score = /^SKOR (\d)$/.exec(tag);
+  if (score) return scoreTone(Number(score[1]));
+  return GOOD_TAG.test(tag) ? scoreTone(5) : scoreTone(null);
+}
 
 /** Options A–E (letter, verdict, option text, reason) and numbered steps of an explanation. */
 function ChoiceList({ items }: { items: { key: string; tag?: string; lines: string[] }[] }) {
@@ -83,9 +90,13 @@ function ChoiceList({ items }: { items: { key: string; tag?: string; lines: stri
         <div key={i} className="rich-item">
           <span className="rich-marker">{c.key}.</span>
           <div className="min-w-0 flex-1">
+            {c.tag && (
+              <div className="mb-0.5">
+                <span className={`badge ${tagTone(c.tag)}`}>{c.tag}</span>
+              </div>
+            )}
             {c.lines.map((line, j) => (
               <p key={j}>
-                {j === 0 && c.tag && <span className={`badge mr-1.5 ${GOOD_TAG.test(c.tag) ? 'bg-green-700 text-white' : 'bg-slate-200 text-slate-700'}`}>{c.tag}</span>}
                 <InlineText text={line} />
               </p>
             ))}
