@@ -6,7 +6,7 @@
  */
 import type { BankIndex, Category, Difficulty, Display, OptKey, PdfSource, Question, QuestionRef, RawIndex, RawQuestion } from '../types';
 import { CATEGORIES, OPT_KEYS } from '../types';
-import { normalizeChoices } from './choices';
+import { normalizeExplanation } from './explanation';
 import { normalizeFacts } from './facts';
 import { plainText } from './richtext';
 
@@ -120,7 +120,7 @@ export function normalizeQuestion(q: RawQuestion, source?: PdfSource): Question 
     options,
     answer,
     tkpScores,
-    explanation: typeof q.explanation === 'string' ? normalizeChoices(normalizeFacts(q.explanation), q.options ?? {}) : '',
+    explanation: typeof q.explanation === 'string' ? normalizeExplanation(q.explanation, text, q.options ?? {}) : '',
     reviewNotes,
   };
 }

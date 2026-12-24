@@ -33,6 +33,15 @@ body {
   @apply bg-slate-50 font-sans text-slate-800 antialiased;
 }
 
+/* Everything clickable shows the hand cursor (Tailwind 4 leaves buttons on the arrow). */
+@layer base {
+  button:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
 @utility card {
   @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
 }
@@ -94,9 +103,6 @@ body {
 }
 .option {
   @apply flex w-full items-center gap-3 rounded-2xl border p-4 text-left text-sm/normal font-semibold transition-colors duration-150;
-}
-button.option {
-  @apply cursor-pointer;
 }
 .option strong {
   @apply font-extrabold;

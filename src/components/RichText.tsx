@@ -74,9 +74,9 @@ function TextBlock({ text }: { text: string }) {
 
 const GOOD_TAG = /^(JAWABAN|BENAR|KUNCI|COCOK|LOLOS|SAMA|TERBESAR|TERKECIL|SKOR 5)$/;
 
-/** Options A–E as discussed in an explanation: letter, verdict, option text and reason. */
+/** Options A–E (letter, verdict, option text, reason) and numbered steps of an explanation. */
 function ChoiceList({ items }: { items: { key: string; tag?: string; lines: string[] }[] }) {
-  const compact = items.every((c) => !c.tag && c.lines.length === 1 && c.lines[0].length <= 12);
+  const compact = items.every((c) => !c.tag && /[A-E]/.test(c.key) && c.lines.length === 1 && c.lines[0].length <= 12);
   return (
     <div className={`rich-text ${compact ? 'rich-choices-compact' : ''}`}>
       {items.map((c, i) => (

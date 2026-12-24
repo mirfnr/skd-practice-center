@@ -20,7 +20,8 @@ interface Item {
   lines: string[];
 }
 
-export const CHOICE_LINE = /^\[\[([A-E])(?:\|([^\]]+))?\]\] ?(.*)$/;
+/** Numbered steps use the same line format, with the step number as key (see explanation.ts). */
+export const CHOICE_LINE = /^\[\[([A-E1-9])(?:\|([^\]]+))?\]\] ?(.*)$/;
 
 const TAGS =
   'JAWABAN|BENAR|KUNCI|COCOK|LOLOS|CORET|SALAH|BUKAN|JEBAKAN|SARAN|HANYA DETAIL|HANYA|TERLALU LUAS|DI LUAR TEKS|BERLAWANAN|ARAH TERBALIK|ARAH|TIDAK MENYENTUH HUBUNGAN|TIDAK MENYENTUH|TIDAK|PENGECOH KEMBAR|PENGECOH|TERBESAR|TERKECIL|SAMA|BEDA|SKOR \\d';
@@ -150,7 +151,7 @@ function format(item: Item, options: Options): string {
   text = balanced(text.trim());
   if (tag) {
     const split = splitOption(text, options[item.key]);
-    if (split?.[1]) text = `**${split[0]}** || ${split[1].replace(/^:\s*/, '')}`;
+    if (split?.[1] && !split[1].startsWith('=')) text = `**${split[0]}** || ${split[1].replace(/^:\s*/, '')}`;
   }
   return `[[${item.key}${tag ? `|${tag}` : ''}]] ${text}`.trim();
 }
