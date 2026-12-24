@@ -240,7 +240,7 @@ export default function Review() {
           ) : visible.length === 0 ? (
             <div className="card p-8 text-center text-sm text-slate-500">Tidak ada soal pada filter ini.</div>
           ) : (
-            <article className="card p-4 sm:p-6">
+            <article className="card p-4 sm:p-9">
               {renderQuestion(current)}
               <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
                 <button className="btn-outline" onClick={() => step(-1)} disabled={index === 0}>

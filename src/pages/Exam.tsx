@@ -262,7 +262,7 @@ export default function Exam() {
       )}
 
       <div ref={topRef} className="mx-auto grid max-w-6xl scroll-mt-20 gap-4 px-3 py-4 sm:px-6 lg:grid-cols-[1fr_280px]">
-        <main className="card min-w-0 p-4 sm:p-6">
+        <main className="card min-w-0 p-4 sm:p-9">
           {loadError ? (
             <div className="py-10 text-center">
               <p className="text-sm font-medium text-red-600">Gagal memuat soal: {loadError}</p>
@@ -275,9 +275,9 @@ export default function Exam() {
           ) : !current ? (
             <p className="py-10 text-center text-sm text-slate-500">Soal ini tidak lagi tersedia di bank soal (ID {currentId}).</p>
           ) : (
-            <div key={current.id} className="fade-in space-y-5">
+            <div key={current.id} className="fade-in space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h1 className="text-lg font-bold text-navy-900">Soal Nomor {index + 1}</h1>
+                <h1 className="text-sm font-semibold text-[#212529]">Soal Nomor {index + 1}</h1>
                 <button
                   type="button"
                   onClick={() => writeAnswer({ is_marked: !currentAnswer?.is_marked })}

@@ -6,6 +6,8 @@
  */
 import type { BankIndex, Category, Difficulty, Display, OptKey, PdfSource, Question, QuestionRef, RawIndex, RawQuestion } from '../types';
 import { CATEGORIES, OPT_KEYS } from '../types';
+import { normalizeChoices } from './choices';
+import { normalizeFacts } from './facts';
 import { plainText } from './richtext';
 
 export type BankStatus = 'loading' | 'ready' | 'empty' | 'missing' | 'error';
@@ -99,7 +101,7 @@ export function normalizeQuestion(q: RawQuestion, source?: PdfSource): Question 
   const answer = q.correct_answer && (OPT_KEYS as string[]).includes(q.correct_answer) ? (q.correct_answer as OptKey) : undefined;
   const tkpScores = q.tkp_scores && typeof q.tkp_scores === 'object' ? q.tkp_scores : undefined;
   const reviewNotes = Array.isArray(q.needs_review) ? q.needs_review.map(String).filter(Boolean) : [];
-  const text = typeof q.question_text === 'string' ? q.question_text : '';
+  const text = typeof q.question_text === 'string' ? normalizeFacts(q.question_text) : '';
 
   return {
     id: q.id,
@@ -118,7 +120,7 @@ export function normalizeQuestion(q: RawQuestion, source?: PdfSource): Question 
     options,
     answer,
     tkpScores,
-    explanation: typeof q.explanation === 'string' ? q.explanation : '',
+    explanation: typeof q.explanation === 'string' ? normalizeChoices(normalizeFacts(q.explanation), q.options ?? {}) : '',
     reviewNotes,
   };
 }

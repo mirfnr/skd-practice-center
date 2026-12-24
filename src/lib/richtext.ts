@@ -1,14 +1,21 @@
+import { CHOICE_LINE } from './choices';
+import { FACT_LINE } from './facts';
+
 /**
  * Markup used by the extracted question bank (produced from the PDF text layer):
  *   - paragraphs separated by blank lines; single newlines are kept as line breaks
  *   - GitHub-style pipe tables (header row optional)
  *   - `![alt](img/x.png)` on its own line: a figure (Figural questions only)
+ *   - `Diketahui : …` / `Ditanyakan : …` / `Pernyataan (1) : …` lines: aligned facts (see facts.ts)
+ *   - `[[A|BUKAN]] option || reason` lines: options discussed in an explanation (see choices.ts)
  *   - inline: `**bold**`, `^{sup}`, `{{frac:numerator|denominator}}`
  */
 export type Align = 'left' | 'center' | 'right' | null;
 
 export type Block =
   | { type: 'text'; text: string }
+  | { type: 'facts'; rows: { label: string; text: string }[] }
+  | { type: 'choices'; items: { key: string; tag?: string; lines: string[] }[] }
   | { type: 'table'; header: string[] | null; align: Align[]; rows: string[][] }
   | { type: 'image'; src: string; alt: string };
 
@@ -95,6 +102,26 @@ export function parseRichText(input: string | undefined | null): Block[] {
       i++;
       continue;
     }
+    const choice = CHOICE_LINE.exec(line);
+    if (choice) {
+      flush();
+      const item = { key: choice[1], tag: choice[2], lines: choice[3].split(' || ') };
+      const prev = blocks[blocks.length - 1];
+      if (prev?.type === 'choices') prev.items.push(item);
+      else blocks.push({ type: 'choices', items: [item] });
+      i++;
+      continue;
+    }
+    const fact = FACT_LINE.exec(line);
+    if (fact) {
+      flush();
+      const row = { label: fact[1], text: fact[2] };
+      const prev = blocks[blocks.length - 1];
+      if (prev?.type === 'facts') prev.rows.push(row);
+      else blocks.push({ type: 'facts', rows: [row] });
+      i++;
+      continue;
+    }
     if (!isTableLine(line)) {
       buf.push(line);
       i++;
@@ -153,6 +180,8 @@ export function plainText(input: string | undefined | null): string {
     .map((b) => {
       if (b.type === 'text') return inlinePlain(b.text);
       if (b.type === 'image') return '[gambar]';
+      if (b.type === 'choices') return b.items.map((c) => [c.key, c.tag, ...c.lines.map(inlinePlain)].filter(Boolean).join(' ')).join(' ');
+      if (b.type === 'facts') return b.rows.map((r) => `${r.label} : ${inlinePlain(r.text)}`).join(' ');
       return [b.header ?? [], ...b.rows].map((r) => r.map(inlinePlain).join(' ')).join(' ');
     })
     .join(' ')

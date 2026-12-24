@@ -3,7 +3,7 @@ import { RichText } from './RichText';
 
 export function QuestionBody({ question }: { question: Question }) {
   return (
-    <div className="text-[15px] text-slate-800 sm:text-base">
+    <div className="question-text">
       {question.text.trim() ? <RichText text={question.text} /> : <p className="text-sm text-slate-400">Teks soal tidak tersedia.</p>}
     </div>
   );
@@ -34,7 +34,7 @@ export function OptionList({ question, selected, onSelect, reveal }: OptionProps
               role="radio"
               aria-checked={chosen}
               onClick={() => onSelect(o.key)}
-              className={`h-14 rounded-xl border-2 text-xl font-bold transition-colors sm:h-16 ${
+              className={`h-14 cursor-pointer rounded-xl border-2 text-xl font-bold transition-colors sm:h-16 ${
                 chosen ? 'border-navy-800 bg-navy-800 text-white' : 'border-slate-300 bg-white text-navy-800 hover:border-navy-400 hover:bg-navy-50'
               }`}
             >
@@ -47,45 +47,38 @@ export function OptionList({ question, selected, onSelect, reveal }: OptionProps
   }
 
   return (
-    <div className="space-y-2.5" role={onSelect ? 'radiogroup' : undefined}>
+    <div className="space-y-3" role={onSelect ? 'radiogroup' : undefined}>
       {question.options.map((o) => {
         const chosen = selected === o.key;
         const isAnswer = !isTkp && question.answer === o.key;
         const tkp = question.tkpScores?.[o.key];
-        let tone = 'border-slate-200 bg-white';
-        let keyTone = 'border-slate-300 bg-white text-slate-600';
-        if (!reveal && chosen) {
-          tone = 'border-navy-700 bg-navy-50 ring-2 ring-navy-100';
-          keyTone = 'border-navy-800 bg-navy-800 text-white';
-        }
+        let tone = 'option-plain';
+        if (!reveal && chosen) tone = 'option-solid bg-navy-800';
         if (reveal) {
           if (isAnswer || (isTkp && tkp === 5)) {
-            tone = 'border-emerald-500 bg-emerald-50';
-            keyTone = 'border-emerald-600 bg-emerald-600 text-white';
+            tone = 'option-solid bg-green-700';
           } else if (chosen) {
-            tone = 'border-red-400 bg-red-50';
-            keyTone = 'border-red-500 bg-red-500 text-white';
+            tone = 'option-solid bg-red-600';
           }
-          if (chosen) tone += ' ring-2 ring-navy-200';
         }
         const content = (
           <>
-            <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm font-bold ${keyTone}`}>{o.key}</span>
-            <span className="min-w-0 flex-1 pt-1">
-              {o.text.trim() ? <RichText text={o.text} /> : <span className="text-sm text-slate-400">Opsi {o.key} (lihat gambar)</span>}
+            <span className="w-5 shrink-0 text-center text-xs">{o.key}</span>
+            <span className="min-w-0 flex-1">
+              {o.text.trim() ? <RichText text={o.text} /> : <span className="font-normal opacity-70">Opsi {o.key} (lihat gambar)</span>}
             </span>
             {reveal && (
-              <span className="flex shrink-0 flex-col items-end gap-1 pt-1 text-xs font-semibold">
+              <span className="flex shrink-0 flex-col items-end gap-1">
                 {isTkp && typeof tkp === 'number' && <span className="badge bg-navy-800 text-white">Skor {tkp}</span>}
-                {isAnswer && <span className="badge bg-emerald-600 text-white">Kunci</span>}
+                {isAnswer && <span className="badge bg-white text-green-800">Kunci</span>}
                 {chosen && <span className="badge bg-navy-100 text-navy-800">Jawaban Anda</span>}
               </span>
             )}
           </>
         );
-        const cls = `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors duration-150 ${tone}`;
+        const cls = `option ${tone}`;
         return onSelect ? (
-          <button key={o.key} type="button" role="radio" aria-checked={chosen} className={`${cls} hover:border-navy-400`} onClick={() => onSelect(o.key)}>
+          <button key={o.key} type="button" role="radio" aria-checked={chosen} className={cls} onClick={() => onSelect(o.key)}>
             {content}
           </button>
         ) : (
@@ -125,9 +118,9 @@ export function AnswerKey({ question }: { question: Question }) {
 export function Explanation({ question }: { question: Question }) {
   const hasText = !!question.explanation.trim();
   return (
-    <div className="space-y-3 rounded-xl border border-accent-300 bg-accent-50 p-4">
+    <div className="space-y-3 border-t border-slate-200 pt-4">
       <div className="text-sm font-bold text-navy-900">Pembahasan</div>
-      {hasText ? <RichText text={question.explanation} className="text-[15px] text-slate-700" /> : <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
+      {hasText ? <RichText text={question.explanation} className="explanation-text" /> : <p className="text-sm text-slate-500">Pembahasan tidak tersedia pada sumber.</p>}
       <p className="text-xs text-slate-500">
         Sumber: {question.pdfTitle} (JadiASN) · soal nomor {question.number}
       </p>

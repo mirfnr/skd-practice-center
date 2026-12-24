@@ -85,13 +85,49 @@ body {
   @apply inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold;
 }
 
-/* Long question and explanation text: justified, hyphenated (lang="id"), with room between lines. */
+/* Question typography: 14px body text, semibold options on grey bars. */
+.question-text {
+  @apply text-sm/[1.6] font-normal text-[#212529];
+}
+.explanation-text {
+  @apply text-sm/normal font-normal text-[#212529];
+}
+.option {
+  @apply flex w-full items-center gap-3 rounded-2xl border p-4 text-left text-sm/normal font-semibold transition-colors duration-150;
+}
+button.option {
+  @apply cursor-pointer;
+}
+.option strong {
+  @apply font-extrabold;
+}
+.option-plain {
+  @apply border-slate-300 bg-[#f1f1f1] text-[#313131];
+}
+button.option-plain:hover {
+  @apply border-navy-400 bg-[#e6e6e6];
+}
+.option-solid {
+  @apply border-transparent text-white;
+}
+.option-solid :is(strong, .rich-marker) {
+  color: inherit;
+}
+.option-solid .rich-table {
+  @apply bg-white text-[#313131];
+}
+
+/* Long text: justified; hyphenated (lang="id") only on narrow screens, where justifying leaves wide gaps. */
 .rich-text {
   @apply space-y-2 break-words;
 }
 .rich-text p {
   text-align: justify;
-  hyphens: auto;
+}
+@media (width < 40rem) {
+  .rich-text p {
+    hyphens: auto;
+  }
 }
 .rich-item {
   @apply flex gap-2;
@@ -99,15 +135,24 @@ body {
 .rich-item > p {
   @apply min-w-0 flex-1;
 }
+.rich-choices-compact {
+  @apply flex flex-wrap gap-x-8 gap-y-1 space-y-0;
+}
 .rich-marker {
   @apply w-5 shrink-0 font-semibold text-navy-900;
+}
+.rich-fact {
+  @apply grid grid-cols-[5rem_auto_minmax(0,1fr)] gap-x-2;
+}
+.rich-fact-label {
+  @apply font-semibold text-navy-900;
 }
 .rich-step {
   @apply pt-3;
 }
 
 .rich-table {
-  @apply my-1 w-max border-collapse text-[15px] tabular-nums;
+  @apply my-1 w-max border-collapse tabular-nums;
 }
 
 .rich-table td.rich-blank {

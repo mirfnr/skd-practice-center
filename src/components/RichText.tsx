@@ -72,13 +72,62 @@ function TextBlock({ text }: { text: string }) {
   );
 }
 
+const GOOD_TAG = /^(JAWABAN|BENAR|KUNCI|COCOK|LOLOS|SAMA|TERBESAR|TERKECIL|SKOR 5)$/;
+
+/** Options A–E as discussed in an explanation: letter, verdict, option text and reason. */
+function ChoiceList({ items }: { items: { key: string; tag?: string; lines: string[] }[] }) {
+  const compact = items.every((c) => !c.tag && c.lines.length === 1 && c.lines[0].length <= 12);
+  return (
+    <div className={`rich-text ${compact ? 'rich-choices-compact' : ''}`}>
+      {items.map((c, i) => (
+        <div key={i} className="rich-item">
+          <span className="rich-marker">{c.key}.</span>
+          <div className="min-w-0 flex-1">
+            {c.lines.map((line, j) => (
+              <p key={j}>
+                {j === 0 && c.tag && <span className={`badge mr-1.5 ${GOOD_TAG.test(c.tag) ? 'bg-green-700 text-white' : 'bg-slate-200 text-slate-700'}`}>{c.tag}</span>}
+                <InlineText text={line} />
+              </p>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function RichText({ text, className = '' }: { text: string | undefined | null; className?: string }) {
   const blocks = useMemo(() => parseRichText(text), [text]);
   if (!blocks.length) return null;
   return (
-    <div className={`space-y-3 leading-relaxed ${className}`}>
+    <div className={`space-y-3 ${className}`}>
       {blocks.map((b, i) => {
         if (b.type === 'text') return <TextBlock key={i} text={b.text} />;
+        if (b.type === 'choices') return <ChoiceList key={i} items={b.items} />;
+        if (b.type === 'facts')
+          return (
+            <div key={i} className="rich-text">
+              {b.rows.map((r) =>
+                r.label.startsWith('Pernyataan') ? (
+                  // Statements: the label on its own line, the text below it.
+                  <div key={r.label}>
+                    <div className="rich-fact-label">{r.label}:</div>
+                    <p>
+                      <InlineText text={r.text} />
+                    </p>
+                  </div>
+                ) : (
+                  <div key={r.label} className="rich-fact">
+                    <span className="rich-fact-label">{r.label}</span>
+                    <span>:</span>
+                    <p>
+                      <InlineText text={r.text} />
+                    </p>
+                  </div>
+                ),
+              )}
+            </div>
+          );
         if (b.type === 'image') return <QuestionImage key={i} src={bankImageUrl(b.src)} alt={b.alt} />;
         return (
           <div key={i} className="max-w-full overflow-x-auto">
