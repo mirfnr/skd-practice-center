@@ -28,11 +28,7 @@ export default function Dashboard() {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/latihan" className="btn-accent px-6 py-3 text-base">
               <Icon name="play" /> Mulai Latihan
-            </Link>
-            <Link to="/bank-soal" className="btn border border-white/25 text-white hover:bg-white/10">
-              Jelajahi Bank Soal
-            </Link>
-          </div>
+            </Link>          </div>
         </div>
       </section>
 

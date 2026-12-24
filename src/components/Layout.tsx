@@ -6,7 +6,8 @@ import { useAppData } from '../state/AppData';
 const NAV = [
   { to: '/', label: 'Dashboard', icon: 'home', end: true },
   { to: '/latihan', label: 'Mulai Latihan', short: 'Latihan', icon: 'play' },
-  { to: '/bank-soal', label: 'Bank Soal', short: 'Bank', icon: 'book' },
+  // Disembunyikan sementara:
+  // { to: '/bank-soal', label: 'Bank Soal', short: 'Bank', icon: 'book' },
   { to: '/riwayat', label: 'Riwayat', icon: 'history' },
   { to: '/statistik', label: 'Statistik', icon: 'chart' },
   { to: '/pengaturan', label: 'Pengaturan', icon: 'settings' },
