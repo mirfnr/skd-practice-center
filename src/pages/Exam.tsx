@@ -142,7 +142,8 @@ export default function Exam() {
       setToast(`Waktu tersisa kurang dari ${settings.criticalMinutes} menit!`);
     } else if (level === 'warning' && !warnedRef.current.warning) {
       warnedRef.current.warning = true;
-      setToast(`Waktu tersisa kurang dari ${settings.warnMinutes} menit.`);
+      // Pointless when the whole session is no longer than the threshold (e.g. a 5 minute session).
+      if (session.duration > settings.warnMinutes) setToast(`Waktu tersisa kurang dari ${settings.warnMinutes} menit.`);
     }
   }, [level, session, sessionLive, doSubmit, settings.criticalMinutes, settings.warnMinutes]);
 

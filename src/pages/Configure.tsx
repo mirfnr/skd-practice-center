@@ -150,8 +150,6 @@ function ConfigureForm() {
       </div>
     );
 
-  const sourceLabel = SOURCE_MODES.find((m) => m.value === sourceMode)?.label ?? '';
-
   if (step === 'summary') {
     const rows: [string, string][] = [
       ['Kategori', category === 'MIXED' ? 'Campuran (TWK + TIU + TKP)' : `${category} — ${CATEGORY_NAME[category]}`],
@@ -160,9 +158,6 @@ function ConfigureForm() {
     if (category === 'MIXED') rows.push(['Komposisi', CATEGORIES.filter((c) => planned[c]).map((c) => `${c}: ${planned[c]}`).join(' · ') || '–']);
     rows.push(['Durasi', `${duration} menit`]);
     rows.push(['Subtopik', validSubtopics.length ? validSubtopics.join(', ') : 'Semua subtopik']);
-    rows.push(['Sumber soal', sourceMode === 'pdf' ? `${sourceLabel}: ${[...validPdfs].sort((a, b) => a - b).map((p) => `PDF ${p}`).join(', ')}` : sourceLabel]);
-    rows.push(['Urutan soal', shuffleOrder ? 'Diacak (opsi jawaban tetap)' : 'Sesuai urutan sumber']);
-    rows.push(['Soal perlu ditinjau', includeNeedsReview ? 'Diikutkan' : 'Tidak diikutkan']);
     return (
       <div className="fade-in mx-auto max-w-2xl">
         <PageHeader title="Ringkasan Latihan" subtitle="Periksa kembali pengaturan sebelum memulai." />
@@ -427,7 +422,7 @@ function ConfigureForm() {
           </Section>
 
           <button className="btn-accent w-full py-3 text-base" disabled={!canStart} onClick={() => setStep('summary')}>
-            Lanjut ke Ringkasan <Icon name="right" className="h-4 w-4" />
+            Lanjutkan <Icon name="right" className="h-4 w-4" />
           </button>
         </div>
       </div>
