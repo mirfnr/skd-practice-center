@@ -177,10 +177,10 @@ function ConfigureForm() {
   return (
     <div className="fade-in">
       <PageHeader title="Mulai Latihan" subtitle="Atur paket latihan sesuai kebutuhan Anda." />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
           <Section title="Kategori">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
               {(['TWK', 'TIU', 'TKP', 'MIXED'] as ExamCategory[]).map((c) => {
                 const on = category === c;
                 const n = c === 'MIXED' ? eligible.length : eligible.filter((q) => q.category === c).length;
@@ -233,6 +233,17 @@ function ConfigureForm() {
                 ))}
               </div>
             )}
+          </Section>
+
+          <Section title="Opsi">
+            <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <input type="checkbox" className="mt-0.5 accent-navy-800" checked={shuffleOrder} onChange={(e) => setShuffleOrder(e.target.checked)} />
+              <span>
+                <span className="font-semibold text-navy-900">Acak urutan soal</span>
+                <span className="block text-xs text-slate-500">Urutan opsi A–E tidak pernah diacak.</span>
+              </span>
+            </label>
+            {!includeNeedsReview && <p className="mt-3 text-xs text-slate-500">Soal bertanda “perlu ditinjau” tidak diikutkan (ubah di Pengaturan).</p>}
           </Section>
         </div>
 
@@ -345,17 +356,6 @@ function ConfigureForm() {
               </div>
             )}
             {!validDuration && <p className="mt-2 text-xs font-medium text-red-600">Durasi harus 1–600 menit.</p>}
-          </Section>
-
-          <Section title="Opsi">
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 accent-navy-800" checked={shuffleOrder} onChange={(e) => setShuffleOrder(e.target.checked)} />
-              <span>
-                <span className="font-semibold text-navy-900">Acak urutan soal</span>
-                <span className="block text-xs text-slate-500">Urutan opsi A–E tidak pernah diacak.</span>
-              </span>
-            </label>
-            {!includeNeedsReview && <p className="mt-3 text-xs text-slate-500">Soal bertanda “perlu ditinjau” tidak diikutkan (ubah di Pengaturan).</p>}
           </Section>
 
           <button className="btn-accent w-full py-3 text-base" disabled={!canStart} onClick={() => setStep('summary')}>
