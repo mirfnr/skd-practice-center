@@ -5,14 +5,13 @@ import { useAppData } from '../state/AppData';
 import { EmptyBank } from '../components/Layout';
 import { ConfirmModal } from '../components/Modal';
 import { Icon, PageHeader, Spinner } from '../components/ui';
-import type { Category, Difficulty, Distribution, ExamCategory, ExamConfig, SourceMode } from '../types';
+import type { Category, Distribution, ExamCategory, ExamConfig, SourceMode } from '../types';
 import { CATEGORIES } from '../types';
 import { countByCategory, filterPool, plannedCounts } from '../lib/selection';
 import { CATEGORY_COLOR, CATEGORY_LABEL, CATEGORY_NAME } from '../lib/stats';
 
 const COUNT_PRESETS = [10, 15, 20, 30, 50];
 const DURATION_PRESETS = [10, 15, 30, 45, 60, 90];
-const DIFFS: Difficulty[] = ['mudah', 'sedang', 'sulit'];
 const SOURCE_MODES: { value: SourceMode; label: string; hint: string }[] = [
   { value: 'all', label: 'Semua paket', hint: 'Acak dari seluruh soal sesuai filter' },
   { value: 'pdf', label: 'Pilih PDF tertentu', hint: 'Hanya dari paket PDF yang dipilih' },
@@ -62,7 +61,6 @@ function ConfigureForm() {
   const [customDuration, setCustomDuration] = useState(false);
   const [sourceMode, setSourceMode] = useState<SourceMode>(() => (params.getAll('pdf').length ? 'pdf' : 'all'));
   const [pdfs, setPdfs] = useState<number[]>(() => params.getAll('pdf').map(Number).filter(Number.isFinite));
-  const [difficulties, setDifficulties] = useState<Difficulty[]>([]);
   const [distribution, setDistribution] = useState<Distribution>('proportional');
   const [manualCounts, setManualCounts] = useState<Record<Category, number>>({ TWK: 10, TIU: 10, TKP: 10 });
   const [shuffleOrder, setShuffleOrder] = useState(settings.shuffleQuestions);
@@ -96,7 +94,6 @@ function ConfigureForm() {
     return [...m.values()].sort((a, b) => a.pdf - b.pdf);
   }, [base, pdfSources]);
 
-  const hasDifficulty = useMemo(() => questions.some((q) => q.difficulty), [questions]);
   const validSubtopics = subtopics.filter((s) => subtopicOptions.some((o) => o.subtopic === s));
   const validPdfs = pdfs.filter((p) => pdfOptions.some((o) => o.pdf === p));
 
@@ -107,14 +104,14 @@ function ConfigureForm() {
     durationMin: duration,
     sourceMode,
     pdfs: validPdfs,
-    difficulties: hasDifficulty ? difficulties : [],
+    difficulties: [],
     distribution,
     manualCounts,
     shuffle: shuffleOrder,
     includeNeedsReview,
   };
 
-  const filterKey = [category, validSubtopics.join('|'), sourceMode, validPdfs.join(','), config.difficulties.join(','), includeNeedsReview].join('#');
+  const filterKey = [category, validSubtopics.join('|'), sourceMode, validPdfs.join(','), includeNeedsReview].join('#');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pool = useMemo(() => filterPool(questions, config, history), [questions, history, filterKey]);
   const available = pool.length;
@@ -164,7 +161,6 @@ function ConfigureForm() {
     rows.push(['Durasi', `${duration} menit`]);
     rows.push(['Subtopik', validSubtopics.length ? validSubtopics.join(', ') : 'Semua subtopik']);
     rows.push(['Sumber soal', sourceMode === 'pdf' ? `${sourceLabel}: ${[...validPdfs].sort((a, b) => a - b).map((p) => `PDF ${p}`).join(', ')}` : sourceLabel]);
-    if (hasDifficulty) rows.push(['Tingkat kesulitan', difficulties.length ? difficulties.join(', ') : 'Semua']);
     rows.push(['Urutan soal', shuffleOrder ? 'Diacak (opsi jawaban tetap)' : 'Sesuai urutan sumber']);
     rows.push(['Soal perlu ditinjau', includeNeedsReview ? 'Diikutkan' : 'Tidak diikutkan']);
     return (
@@ -306,19 +302,6 @@ function ConfigureForm() {
               </div>
             )}
           </Section>
-
-          {hasDifficulty && (
-            <Section title="Tingkat Kesulitan">
-              <p className="mb-3 text-xs text-slate-500">Tidak memilih = semua soal (termasuk yang tanpa label kesulitan).</p>
-              <div className="flex flex-wrap gap-2">
-                {DIFFS.map((d) => (
-                  <button key={d} type="button" className={`${difficulties.includes(d) ? 'chip-on' : 'chip-off'} capitalize`} onClick={() => setDifficulties((s) => toggle(s, d))}>
-                    {d}
-                  </button>
-                ))}
-              </div>
-            </Section>
-          )}
         </div>
 
         <div className="space-y-4">
